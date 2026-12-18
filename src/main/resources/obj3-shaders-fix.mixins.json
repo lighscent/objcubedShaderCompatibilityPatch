@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.obj3fix.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["EquipmentRendererMixin"],
+  "injectors": {"defaultRequire": 1}
+}

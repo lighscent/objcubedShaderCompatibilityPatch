@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "obj3_shaders_fix",
+  "version": "0.1.0",
+  "name": "Objcubed Shader Compatibility Patch",
+  "description": "Makes custom models rendered using Objcubed compatible with shader packs.",
+  "icon": "assets/obj3_shaders_fix/icon.png",
+  "environment": "client",
+  "mixins": ["obj3-shaders-fix.mixins.json"],
+  "depends": {"fabricloader": ">=0.20.1", "minecraft": "26.3", "java": ">=25"}
+}
