@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "obj3_shaders_fix",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Objcubed Shader Compatibility Patch",
   "description": "Makes custom models rendered using Objcubed compatible with shader packs.",
   "icon": "assets/obj3_shaders_fix/icon.png",

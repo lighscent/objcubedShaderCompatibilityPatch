@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.resources.model.EquipmentAssetManager;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -49,6 +50,11 @@ abstract class EquipmentRendererMixin {
                 && type != EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS) {
             return;
         }
+        var equipment = stack.get(DataComponents.EQUIPPABLE);
+        if (equipment == null || !equipment.slot().isArmor()) {
+            return;
+        }
+        var slot = equipment.slot();
         obj3$refreshCache(Minecraft.getInstance().getResourceManager());
         var layers = equipmentAssets.get(asset).getLayers(type);
         var textures = new ArrayList<Identifier>(layers.size());
@@ -58,6 +64,9 @@ abstract class EquipmentRendererMixin {
             }
             var texture = layer.getTextureLocation(type);
             var decoded = obj3$decoded.computeIfAbsent(texture, this::obj3$decode);
+            if (decoded == DecodedLayer.TRANSPARENT) {
+                continue;
+            }
             if (decoded.quads().isEmpty() || !DecodedArmorModel.supports(model, decoded.quads())) {
                 return;
             }
@@ -75,7 +84,7 @@ abstract class EquipmentRendererMixin {
                     RenderTypes.armorCutoutNoCull(obj3$decoded.get(texture).albedo()), (pose, consumer) -> {
                         var stackPoses = new PoseStack();
                         stackPoses.last().set(pose);
-                        decoded.render(state, stackPoses, consumer, light);
+                        decoded.render(state, slot, stackPoses, consumer, light);
                     });
         }
         callback.cancel();
@@ -98,6 +107,9 @@ abstract class EquipmentRendererMixin {
     @Unique
     private DecodedLayer obj3$decode(Identifier texture) {
         try (var stream = obj3$resources.open(texture); var image = NativeImage.read(stream)) {
+            if (ArmorDecoder.isTransparent(image)) {
+                return DecodedLayer.TRANSPARENT;
+            }
             var layer = ArmorDecoder.decode(image);
             if (layer != null) {
                 var id = Identifier.fromNamespaceAndPath("obj3_shaders_fix",

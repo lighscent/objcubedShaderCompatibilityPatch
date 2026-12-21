@@ -7,13 +7,14 @@ import java.util.List;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.entity.EquipmentSlot;
 import org.joml.Vector3f;
 
 public final class DecodedArmorModel<S> {
     private static final List<String> PARTS = List.of(
             "body", "head", "right_arm", "left_arm", "right_leg", "left_leg", "right_leg", "left_leg");
 
-    private record Face(ModelPart part, ModelPart.Vertex[] vertices, Vector3f normal) {}
+    private record Face(int index, ModelPart part, ModelPart.Vertex[] vertices, Vector3f normal) {}
 
     private final Model<? super S> source;
     private final List<Face> faces;
@@ -27,17 +28,27 @@ public final class DecodedArmorModel<S> {
             var normal = difference(vertices[0], vertices[1]).cross(difference(vertices[0], vertices[2]));
             if (normal.lengthSquared() >= 1.0e-8f) {
                 var part = lookup.apply(PARTS.get(quad.part()));
-                faces.add(new Face(part, vertices, normal.normalize()));
+                faces.add(new Face(quad.part(), part, vertices, normal.normalize()));
             }
         }
         this.faces = List.copyOf(faces);
     }
 
-    public void render(S state, PoseStack poses, VertexConsumer consumer, int light) {
+    private static boolean matchesSlot(int part, EquipmentSlot slot) {
+        return switch (slot) {
+            case HEAD -> part == 1;
+            case CHEST -> part == 0 || part == 2 || part == 3;
+            case LEGS -> part == 0 || part == 4 || part == 5;
+            case FEET -> part == 6 || part == 7;
+            default -> false;
+        };
+    }
+
+    public void render(S state, EquipmentSlot slot, PoseStack poses, VertexConsumer consumer, int light) {
         source.setupAnim(state);
         source.root().translateAndRotate(poses);
         for (var face : faces) {
-            if (!face.part().visible) {
+            if (!matchesSlot(face.index(), slot) || !face.part().visible) {
                 continue;
             }
             poses.pushPose();

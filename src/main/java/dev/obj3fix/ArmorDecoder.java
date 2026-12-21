@@ -15,6 +15,17 @@ public final class ArmorDecoder {
 
     public record Layer(List<Quad> quads, NativeImage albedo) {}
 
+    public static boolean isTransparent(NativeImage image) {
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                if ((image.getPixel(x, y) >>> 24) != 0) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     public static Layer decode(NativeImage image) {
         int width = image.getWidth();
         int height = image.getHeight();
