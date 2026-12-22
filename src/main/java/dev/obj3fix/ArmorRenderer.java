@@ -56,13 +56,12 @@ public final class ArmorRenderer {
             return order;
         }
         var variants = models.computeIfAbsent(model, key -> new HashMap<>());
-        var renderGlint = glint;
         for (var texture : textures) {
             @SuppressWarnings("unchecked")
             var decoded = (DecodedArmorModel<S>) variants.computeIfAbsent(texture,
                     key -> new DecodedArmorModel<>(model, layersByTexture.get(key).quads()));
             var albedo = layersByTexture.get(texture).albedo();
-            var renderType = renderGlint
+            var renderType = glint
                     ? RenderTypes.armorCutoutNoCullGlint(albedo)
                     : RenderTypes.armorCutoutNoCull(albedo);
             collector.order(order++).submitCustomGeometry(poses, renderType, (pose, consumer) -> {
@@ -70,7 +69,6 @@ public final class ArmorRenderer {
                 stackPoses.last().set(pose);
                 decoded.render(state, slot, stackPoses, consumer, light);
             });
-            renderGlint = false;
         }
         return order;
     }
