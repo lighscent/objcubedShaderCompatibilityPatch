@@ -25,7 +25,7 @@ public final class ArmorRenderer {
 
     public <S> int render(EquipmentClientInfo.LayerType type, EquipmentClientInfo equipment,
             Model<? super S> model, S state, ItemStack stack, PoseStack poses,
-            SubmitNodeCollector collector, int light, int order) {
+            SubmitNodeCollector collector, int light, boolean glint, int order) {
         if (type != EquipmentClientInfo.LayerType.HUMANOID
                 && type != EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS) {
             return order;
@@ -56,16 +56,21 @@ public final class ArmorRenderer {
             return order;
         }
         var variants = models.computeIfAbsent(model, key -> new HashMap<>());
+        var renderGlint = glint;
         for (var texture : textures) {
             @SuppressWarnings("unchecked")
             var decoded = (DecodedArmorModel<S>) variants.computeIfAbsent(texture,
                     key -> new DecodedArmorModel<>(model, layersByTexture.get(key).quads()));
-            collector.order(order++).submitCustomGeometry(poses,
-                    RenderTypes.armorCutoutNoCull(layersByTexture.get(texture).albedo()), (pose, consumer) -> {
-                        var stackPoses = new PoseStack();
-                        stackPoses.last().set(pose);
-                        decoded.render(state, slot, stackPoses, consumer, light);
-                    });
+            var albedo = layersByTexture.get(texture).albedo();
+            var renderType = renderGlint
+                    ? RenderTypes.armorCutoutNoCullGlint(albedo)
+                    : RenderTypes.armorCutoutNoCull(albedo);
+            collector.order(order++).submitCustomGeometry(poses, renderType, (pose, consumer) -> {
+                var stackPoses = new PoseStack();
+                stackPoses.last().set(pose);
+                decoded.render(state, slot, stackPoses, consumer, light);
+            });
+            renderGlint = false;
         }
         return order;
     }
