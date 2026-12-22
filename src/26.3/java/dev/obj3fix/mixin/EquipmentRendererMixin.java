@@ -31,7 +31,7 @@ abstract class EquipmentRendererMixin {
             SubmitNodeCollector collector, int light, Identifier playerTexture, int outline, int order,
             CallbackInfo callback) {
         int next = obj3$renderer.render(type, equipmentAssets.get(asset), model, state, stack, poses,
-                collector, light, order);
+                collector, light, stack.hasFoil(), order);
         if (next != order) {
             callback.cancel();
         }
