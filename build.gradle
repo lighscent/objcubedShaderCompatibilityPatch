@@ -60,3 +60,24 @@ processResources {
 jar {
     archiveClassifier = target == '26.3' ? '26.3' : '26.4-26.4.1'
 }
+
+def wrapper = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows') ? 'gradlew.bat' : 'gradlew'
+def allBuilds = []
+clients.keySet().each { v ->
+    def previous = allBuilds.isEmpty() ? null : allBuilds.last()
+    def buildTask = tasks.register("build${v.replace('.', '_')}", Exec) {
+        workingDir rootDir
+        commandLine "${rootDir}/${wrapper}", 'build', "-PminecraftVersion=${v}"
+        mustRunAfter clean
+        if (previous != null) {
+            mustRunAfter previous
+        }
+    }
+    allBuilds << buildTask
+}
+
+tasks.register('buildAll') {
+    group = 'build'
+    description = 'Builds jars for all supported Minecraft versions'
+    dependsOn allBuilds
+}
