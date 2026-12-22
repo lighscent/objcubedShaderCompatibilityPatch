@@ -1,0 +1,40 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ['26.3', '26.4']
+    name: Minecraft ${{ matrix.minecraft }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - name: Build
+        run: ./gradlew build -PminecraftVersion=${{ matrix.minecraft }}
+      - name: Verify 26.4.1 compatibility
+        if: matrix.minecraft == '26.4'
+        run: |
+          cp build/libs/*.jar "$RUNNER_TEMP/26.4.jar"
+          ./gradlew clean build -PminecraftVersion=26.4.1
+          cmp "$RUNNER_TEMP/26.4.jar" build/libs/*.jar
+      - uses: actions/upload-artifact@v7
+        with:
+          path: build/libs/*.jar
+          archive: false
+          if-no-files-found: error

@@ -1,0 +1,62 @@
+plugins {
+    id 'java'
+}
+
+version = modVersion
+group = 'dev.obj3fix'
+
+def clients = [
+    '26.3': 'e877b6a07acd633fb3bb475002175cec036e7b87',
+    '26.4': '4c2bf9e253762186ec9d85a4583ace96caa2a82e',
+    '26.4.1': 'c51ee711a01fe08367403248f57ab6be85b372ac'
+]
+if (!clients.containsKey(minecraftVersion)) {
+    throw new GradleException("Unsupported Minecraft version: $minecraftVersion")
+}
+def target = minecraftVersion == '26.3' ? '26.3' : '26.4'
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            ivy {
+                url = 'https://piston-data.mojang.com/v1/objects'
+                patternLayout { artifact '[revision]/client.jar' }
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeModule 'com.mojang', 'minecraft' }
+    }
+    maven {
+        url = 'https://maven.fabricmc.net'
+        content { includeGroup 'net.fabricmc' }
+    }
+    maven {
+        url = 'https://libraries.minecraft.net'
+        content { includeGroup 'com.mojang' }
+    }
+    mavenCentral()
+}
+
+dependencies {
+    compileOnly "com.mojang:minecraft:${clients[minecraftVersion]}"
+    compileOnly 'net.fabricmc:sponge-mixin:0.17.5+mixin.0.8.7'
+    compileOnly 'org.joml:joml:1.10.9'
+    compileOnly 'org.jspecify:jspecify:1.0.0'
+    compileOnly("com.mojang:datafixerupper:${target == '26.3' ? '10.0.21' : '11.0.22'}") {
+        transitive = false
+    }
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+sourceSets.main.java.srcDir "src/$target/java"
+
+processResources {
+    def metadata = [version: project.version, minecraft: target == '26.3' ? '26.3' : '>=26.4 <=26.4.1']
+    inputs.properties(metadata)
+    filesMatching('fabric.mod.json') { expand(metadata) }
+    from('icon.png') { into 'assets/obj3_shaders_fix' }
+}
+
+jar {
+    archiveClassifier = target == '26.3' ? '26.3' : '26.4-26.4.1'
+}
